@@ -165,6 +165,7 @@ function calculateWeeklyTotals() {
 
     totals[dateKey] = {
       weekday,
+      mealCount: 0,
       protein: 0,
       veggies: 0,
       carbs: 0,
@@ -190,6 +191,8 @@ function calculateWeeklyTotals() {
       `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
 
     if (totals[dateKey]) {
+      totals[dateKey].mealCount++;
+
       totals[dateKey].protein += Number(entry.protein);
       totals[dateKey].veggies += Number(entry.veggies);
       totals[dateKey].carbs += Number(entry.carbs);
@@ -306,6 +309,44 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function evaluateMacro(macro, recorded, goal) {
+  const difference = recorded - goal;
+
+  // Protein and veggies favor slight overages.
+  // Carbs and fats favor slight shortages.
+  const preferOver = macro === "protein" || macro === "veggies";
+
+  let status;
+  let message;
+
+  if (difference === 0) {
+    status = "ideal";
+    message = "Hit target exactly!";
+  } else if (Math.abs(difference) >= 3) {
+    status = "significantly_off";
+    message = `Missed target by ${Math.abs(difference)} (significant).`;
+  } else if (
+    (preferOver && difference > 0) ||
+    (!preferOver && difference < 0)
+  ) {
+    status = "acceptable";
+    message = difference > 0
+      ? `Over target by ${difference} (acceptable).`
+      : `Under target by ${Math.abs(difference)} (acceptable).`;
+  } else {
+    status = "close";
+    message = difference > 0
+      ? `Over target by ${difference}.`
+      : `Under target by ${Math.abs(difference)}.`;
+  }
+
+  return {
+    difference,
+    status,
+    message
+  };
 }
 
 // Convert a UTC meal timestamp into the active user's timezone.
@@ -607,17 +648,54 @@ function renderWeeklyDates() {
 function renderWeeklyTotals() {
   const weeklyTotals = calculateWeeklyTotals();
 
-  Object.values(weeklyTotals).forEach((day) => {
+  const timezone = currentUser?.timezone || "UTC";
+
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: timezone
+  });
+
+  // Account for the existing HTML naming conventions.
+  const infoSuffixes = {
+    protein: "protein",
+    veggies: "veggie",
+    carbs: "carb",
+    fats: "fats"
+  };
+
+  Object.entries(weeklyTotals).forEach(([dateKey, day]) => {
     const weekday = day.weekday;
 
     ["protein", "veggies", "carbs", "fats"].forEach((macro) => {
+
+      // Display recorded totals.
       document.getElementById(
         `weekly_stats_${weekday}_${macro}_recorded`
       ).textContent = day[macro];
 
+      // Display goals.
       document.getElementById(
         `weekly_stats_${weekday}_${macro}_goal`
       ).textContent = dailyGoals[macro];
+
+      // Find the macro evaluation element.
+      const infoElement = document.getElementById(
+        `weekly_stats_${weekday}_${infoSuffixes[macro]}_info`
+      );
+
+      // Display evaluation information.
+      if (dateKey > today) {
+        infoElement.textContent = "TBD";
+      } else if (day.mealCount === 0) {
+        infoElement.textContent = "No meals logged.";
+      } else {
+        const evaluation = evaluateMacro(
+          macro,
+          day[macro],
+          dailyGoals[macro]
+        );
+
+        infoElement.textContent = evaluation.message;
+      }
     });
   });
 }
