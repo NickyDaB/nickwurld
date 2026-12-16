@@ -675,17 +675,12 @@ function renderWeeklyDates() {
     const date = new Date(monday);
     date.setUTCDate(monday.getUTCDate() + index);
 
-    let formattedDate = new Intl.DateTimeFormat("en-US", {
+    const formattedDate = new Intl.DateTimeFormat("en-US", {
       timeZone: "UTC",
       month: "long",
       day: "numeric",
       year: "numeric"
     }).format(date);
-
-    // Identify the current day of the week.
-    if (date.getTime() === today.getTime()) {
-      formattedDate += ": TODAY - IN PROGRESS";
-    }
 
     document.getElementById(
       `weekly_stats_date_${weekday}`
@@ -734,9 +729,9 @@ function renderWeeklyTotals() {
     if (dateKey > today) {
       moodElement.textContent = "TBD";
     } else if (dateKey === today) {
-      moodElement.textContent = "In Progress";
+      moodElement.textContent = "TODAY - IN PROGRESS";
     } else if (day.mealCount === 0) {
-      moodElement.textContent = "No Data";
+      moodElement.textContent = "NO DATA - GHOST";
     } else {
       const evaluation = evaluateDay(day, dailyGoals);
 
