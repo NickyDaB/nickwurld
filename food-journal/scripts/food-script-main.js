@@ -311,6 +311,46 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function evaluateDay(recorded, goals) {
+  const macros = ["protein", "veggies", "carbs", "fats"];
+
+  const penaltyPoints = {
+    ideal: 0,
+    acceptable: 0,
+    close: 1,
+    significantly_off: 2
+  };
+
+  let totalPenalty = 0;
+
+  // Evaluate each macro and accumulate penalty points.
+  macros.forEach((macro) => {
+    const evaluation = evaluateMacro(
+      macro,
+      recorded[macro],
+      goals[macro]
+    );
+
+    totalPenalty += penaltyPoints[evaluation.status];
+  });
+
+  // Determine the overall daily mood.
+  let mood;
+
+  if (totalPenalty === 0) {
+    mood = "happy";
+  } else if (totalPenalty <= 3) {
+    mood = "meh";
+  } else {
+    mood = "sad";
+  }
+
+  return {
+    totalPenalty,
+    mood
+  };
+}
+
 function evaluateMacro(macro, recorded, goal) {
   const difference = recorded - goal;
 
@@ -672,6 +712,36 @@ function renderWeeklyTotals() {
 
   Object.entries(weeklyTotals).forEach(([dateKey, day]) => {
     const weekday = day.weekday;
+
+    // Find the day's macro breakdown list.
+    const macroListElement = document.getElementById(
+      `weekly_stats_macro_list_${weekday}`
+    );
+
+    // Hide macro breakdowns for future days.
+    macroListElement.hidden = dateKey > today;
+
+    // TODO: Consider also hiding macro breakdowns for
+    // previous days without logged meals to reduce visual clutter.
+    // Revisit when retroactive meal entry is implemented.
+
+    // Find the overall daily mood element.
+    const moodElement = document.getElementById(
+      `weekly_stats_day_mood_${weekday}`
+    );
+
+    // Determine the overall daily mood.
+    if (dateKey > today) {
+      moodElement.textContent = "TBD";
+    } else if (dateKey === today) {
+      moodElement.textContent = "In Progress";
+    } else if (day.mealCount === 0) {
+      moodElement.textContent = "No Data";
+    } else {
+      const evaluation = evaluateDay(day, dailyGoals);
+
+      moodElement.textContent = evaluation.mood.toUpperCase();
+    }
 
     ["protein", "veggies", "carbs", "fats"].forEach((macro) => {
 
