@@ -635,13 +635,21 @@ function renderWeeklyDates() {
     const date = new Date(monday);
     date.setUTCDate(monday.getUTCDate() + index);
 
-    document.getElementById(`weekly_stats_date_${weekday}`).textContent =
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: "UTC",
-        month: "long",
-        day: "numeric",
-        year: "numeric"
-      }).format(date);
+    let formattedDate = new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    }).format(date);
+
+    // Identify the current day of the week.
+    if (date.getTime() === today.getTime()) {
+      formattedDate += ": TODAY - IN PROGRESS";
+    }
+
+    document.getElementById(
+      `weekly_stats_date_${weekday}`
+    ).textContent = formattedDate;
   });
 }
 
