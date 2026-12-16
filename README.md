@@ -1,2 +1,2 @@
-# nickwurld2
-Repository for my "nickwurld2.com" website
+# nickwurld
+This is a repository for my "[nickwurld.com](https://nickwurld.com)" website.
